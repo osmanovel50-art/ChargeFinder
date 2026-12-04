@@ -24,17 +24,17 @@ fun StationCard(
         ) {
             Text(station.name, style = MaterialTheme.typography.titleMedium)
             Text(station.address, style = MaterialTheme.typography.bodyMedium)
-            val distance = station.distanceKm?.let { " • $it km" }.orEmpty()
+            Text("Soket: ${station.connectorsText}", style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${station.connector} • ${station.powerKw} kW$distance",
+                "Güç: ${station.powerText} • Mesafe: ${station.distanceText}",
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                if (station.isAvailable) "Müsait" else "Dolu",
-                color = if (station.isAvailable) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.error
+                "Müsaitlik: ${station.availabilityText}",
+                color = when (station.isAvailable) {
+                    true -> MaterialTheme.colorScheme.primary
+                    false -> MaterialTheme.colorScheme.error
+                    null -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 style = MaterialTheme.typography.labelLarge
             )

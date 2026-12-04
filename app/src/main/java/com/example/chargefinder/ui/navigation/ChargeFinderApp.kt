@@ -8,22 +8,51 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.chargefinder.ui.components.EmptyView
+import com.example.chargefinder.ui.components.StationsContent
+import com.example.chargefinder.ui.components.StationsUiState
 import com.example.chargefinder.ui.components.sampleStations
-import com.example.chargefinder.ui.screens.PlaceholderScreen
+import com.example.chargefinder.ui.screens.details.StationDetailsScreen
+import com.example.chargefinder.ui.screens.favorites.FavoritesScreen
+import com.example.chargefinder.ui.screens.filter.FilterScreen
+import com.example.chargefinder.ui.screens.filter.StationFilter
 import com.example.chargefinder.ui.screens.home.HomeScreen
+import com.example.chargefinder.ui.screens.list.StationListScreen
+import com.example.chargefinder.ui.screens.map.MapScreen
 
 @Composable
-fun ChargeFinderApp() {
+fun ChargeFinderApp(
+    // The default is test data until the ViewModel passes the real state.
+    uiState: StationsUiState = StationsUiState.Success(sampleStations),
+    onRetry: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    val stations = (uiState as? StationsUiState.Success)?.stations.orEmpty()
+
+    // Kept only while the app is running. Permanent storage belongs to the data layer.
+    var favoriteIds by rememberSaveable { mutableStateOf(arrayListOf<Long>()) }
+    var connectors by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var minPowerKw by rememberSaveable { mutableStateOf(0) }
+    var sortByDistance by rememberSaveable { mutableStateOf(true) }
+
+    val filter = StationFilter(connectors.toSet(), minPowerKw, sortByDistance)
+    val filtered = filter.apply(stations)
+    val openDetails: (Long) -> Unit = { navController.navigate(detailsRoute(it)) }
 
     Scaffold(
         bottomBar = {
@@ -45,16 +74,69 @@ fun ChargeFinderApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Home.route) {
-                HomeScreen(
-                    stations = sampleStations,
-                    onOpenMap = { navController.openTab(Screen.Map) },
-                    onStationClick = { navController.navigate(detailsRoute(it)) }
+                StationsContent(uiState, onRetry) { all ->
+                    HomeScreen(
+                        stations = all,
+                        onOpenMap = { navController.openTab(Screen.Map) },
+                        onStationClick = openDetails
+                    )
+                }
+            }
+            composable(Screen.Map.route) {
+                StationsContent(uiState, onRetry) {
+                    MapScreen(stations = filtered, onStationClick = openDetails)
+                }
+            }
+            composable(Screen.StationList.route) {
+                StationsContent(uiState, onRetry) {
+                    StationListScreen(
+                        stations = filtered,
+                        onOpenFilters = { navController.navigate(FILTER_ROUTE) },
+                        onStationClick = openDetails
+                    )
+                }
+            }
+            composable(Screen.Favorites.route) {
+                StationsContent(uiState, onRetry) { all ->
+                    FavoritesScreen(
+                        stations = all.filter { it.id in favoriteIds },
+                        onStationClick = openDetails
+                    )
+                }
+            }
+            composable(FILTER_ROUTE) {
+                FilterScreen(
+                    filter = filter,
+                    onFilterChange = {
+                        connectors = ArrayList(it.connectors)
+                        minPowerKw = it.minPowerKw
+                        sortByDistance = it.sortByDistance
+                    },
+                    onDone = { navController.popBackStack() }
                 )
             }
-            composable(Screen.Map.route) { PlaceholderScreen(Screen.Map.title) }
-            composable(Screen.StationList.route) { PlaceholderScreen(Screen.StationList.title) }
-            composable(Screen.Favorites.route) { PlaceholderScreen(Screen.Favorites.title) }
-            composable(DETAILS_ROUTE) { PlaceholderScreen("İstasyon detayı") }
+            composable(
+                DETAILS_ROUTE,
+                arguments = listOf(navArgument("stationId") { type = NavType.LongType })
+            ) { entry ->
+                val id = entry.arguments?.getLong("stationId")
+                val station = stations.firstOrNull { it.id == id }
+                if (station == null) {
+                    EmptyView("İstasyon bulunamadı")
+                } else {
+                    StationDetailsScreen(
+                        station = station,
+                        isFavorite = station.id in favoriteIds,
+                        onToggleFavorite = {
+                            favoriteIds = ArrayList(
+                                if (station.id in favoriteIds) favoriteIds - station.id
+                                else favoriteIds + station.id
+                            )
+                        },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
         }
     }
 }

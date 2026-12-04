@@ -1,0 +1,78 @@
+package com.example.chargefinder.ui.screens.details
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.example.chargefinder.ui.components.StationUi
+import com.example.chargefinder.ui.components.UNKNOWN
+import com.example.chargefinder.ui.components.availabilityText
+import com.example.chargefinder.ui.components.connectorsText
+import com.example.chargefinder.ui.components.distanceText
+import com.example.chargefinder.ui.components.powerText
+
+@Composable
+fun StationDetailsScreen(
+    station: StationUi,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+        }
+        Text(station.name, style = MaterialTheme.typography.headlineSmall)
+        Info("Adres", station.address)
+        Info("Soket tipleri", station.connectorsText)
+        Info("Güç", station.powerText)
+        Info("Mesafe (kuş uçuşu)", station.distanceText)
+        Info("Müsaitlik", station.availabilityText)
+        Info("Şarj noktası sayısı", station.numberOfPoints?.toString() ?: UNKNOWN)
+        Info("Operatör", station.operatorName ?: UNKNOWN)
+        Info("Ücret", station.usageCost ?: UNKNOWN)
+
+        Button(
+            onClick = { openDirections(context, station) },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Yol tarifi al") }
+
+        OutlinedButton(onClick = onToggleFavorite, modifier = Modifier.fillMaxWidth()) {
+            Icon(
+                if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            Text(if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
+        }
+    }
+}
+
+@Composable
+private fun Info(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}

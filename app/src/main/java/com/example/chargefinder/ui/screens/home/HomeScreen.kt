@@ -22,7 +22,7 @@ import com.example.chargefinder.ui.theme.ChargeFinderTheme
 fun HomeScreen(
     stations: List<StationUi>,
     onOpenMap: () -> Unit,
-    onStationClick: (String) -> Unit,
+    onStationClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(

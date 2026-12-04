@@ -16,4 +16,6 @@ enum class Screen(val route: String, val title: String, val icon: ImageVector) {
 
 const val DETAILS_ROUTE = "details/{stationId}"
 
-fun detailsRoute(stationId: String) = "details/$stationId"
+const val FILTER_ROUTE = "filters"
+
+fun detailsRoute(stationId: Long) = "details/$stationId"
