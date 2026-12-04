@@ -37,8 +37,18 @@ private fun createMapView(context: Context): MapView {
     )
     // OpenStreetMap tile servers require an identifying user agent.
     Configuration.getInstance().userAgentValue = USER_AGENT
+    Configuration.getInstance().additionalHttpRequestProperties["Referer"] =
+        "https://github.com/osmanovel50-art/ChargeFinder"
     return MapView(context).apply {
-        setTileSource(TileSourceFactory.MAPNIK)
+        setTileSource(
+            org.osmdroid.tileprovider.tilesource.XYTileSource(
+                "OsmHot", 0, 19, 256, ".png",
+                arrayOf(
+                    "https://a.tile.openstreetmap.fr/hot/",
+                    "https://b.tile.openstreetmap.fr/hot/"
+                )
+            )
+        )
         setMultiTouchControls(true)
         controller.setZoom(13.0)
         controller.setCenter(GeoPoint(39.9208, 32.8541)) // Ankara
