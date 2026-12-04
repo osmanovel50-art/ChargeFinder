@@ -1,13 +1,91 @@
+
 package com.example.chargefinder.data.repository
 
+import android.util.Log
 import com.example.chargefinder.data.model.ChargingStation
 import com.example.chargefinder.data.remote.OverpassElement
+import com.example.chargefinder.data.remote.OverpassResponse
 import com.example.chargefinder.data.remote.RetrofitClient
+import kotlinx.coroutines.delay
+import retrofit2.HttpException
+import java.io.IOException
 import kotlin.math.*
 
 class ChargingStationRepository {
 
     private val api = RetrofitClient.overpassApi
+
+    private suspend fun requestWithRetry(
+        query: String
+    ): OverpassResponse {
+
+        val maxAttempts = 3
+        var waitTime = 5000L
+
+        for (attempt in 1..maxAttempts) {
+
+            try {
+
+                Log.d(
+                    "ChargeFinderAPI",
+                    "API denemesi: $attempt/$maxAttempts"
+                )
+
+                return api.getChargingStations(query)
+
+            } catch (e: HttpException) {
+
+                val retryable = e.code() in listOf(
+                    429, 502, 503, 504
+                )
+
+                if (!retryable || attempt == maxAttempts) {
+                    throw e
+                }
+
+                val retryAfter = e.response()
+                    ?.headers()
+                    ?.get("Retry-After")
+                    ?.toLongOrNull()
+
+                val delayMillis = if (retryAfter != null &&
+                    retryAfter in 0..60
+                ) {
+                    maxOf(waitTime, retryAfter * 1000L)
+                } else if (retryAfter != null || e.code() == 429) {
+                    throw e
+                } else {
+                    waitTime
+                }
+
+                Log.w(
+                    "ChargeFinderAPI",
+                    "HTTP ${e.code()}. ${delayMillis / 1000} saniye bekleniyor."
+                )
+
+                delay(delayMillis)
+
+            } catch (e: IOException) {
+
+                if (attempt == maxAttempts) {
+                    throw e
+                }
+
+                Log.w(
+                    "ChargeFinderAPI",
+                    "Baglanti hatasi. Tekrar denenecek."
+                )
+
+                delay(waitTime)
+            }
+
+            waitTime *= 2
+        }
+
+        throw IllegalStateException(
+            "API istegi tamamlanamadi."
+        )
+    }
 
     suspend fun getNearbyStations(
         latitude: Double,
@@ -26,18 +104,25 @@ class ChargingStationRepository {
             out center;
         """.trimIndent()
 
-        val response = api.getChargingStations(query)
+        val response = requestWithRetry(query)
 
         if (!response.remark.isNullOrBlank()) {
             throw IllegalStateException(response.remark)
         }
 
-        return response.elements.orEmpty()
+        val stations = response.elements.orEmpty()
             .mapNotNull { element ->
                 mapToStation(element, latitude, longitude)
             }
             .distinctBy { it.id }
             .sortedBy { it.distanceKm }
+
+        Log.d(
+            "ChargeFinderAPI",
+            "Bulunan istasyon sayisi: ${stations.size}"
+        )
+
+        return stations
     }
 
     private fun mapToStation(
