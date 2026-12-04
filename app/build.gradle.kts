@@ -59,6 +59,14 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
+    // ViewModel ve durum yonetimi
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    // GPS ve kullanici konumu
+    implementation(libs.google.play.services.location)
+
     // Retrofit - API baglantisi
     implementation(libs.retrofit.core)
 
