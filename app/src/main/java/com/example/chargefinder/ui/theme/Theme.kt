@@ -1,57 +1,55 @@
 package com.example.chargefinder.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = Green80,
+    onPrimary = Green10,
+    primaryContainer = Green30,
+    onPrimaryContainer = Green90,
+    secondary = Teal80,
+    onSecondary = Green10,
+    secondaryContainer = Green30,
+    onSecondaryContainer = Green90,
+    background = Color(0xFF101512),
+    surface = Color(0xFF101512),
+    surfaceVariant = Color(0xFF3F4944),
+    surfaceContainerLow = Color(0xFF181D1A),
+    surfaceContainer = Color(0xFF1C211E),
+    surfaceContainerHigh = Color(0xFF262B28),
+    surfaceContainerHighest = Color(0xFF313633)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = Green40,
     onPrimary = Color.White,
+    primaryContainer = Green90,
+    onPrimaryContainer = Green10,
+    secondary = Teal40,
     onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    secondaryContainer = Color(0xFFCEE9DA),
+    onSecondaryContainer = Green10,
+    background = Color(0xFFF5FBF6),
+    surface = Color(0xFFF5FBF6),
+    surfaceVariant = Color(0xFFDBE5DE),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFEAF2EC),
+    surfaceContainerHigh = Color(0xFFE4ECE6),
+    surfaceContainerHighest = Color(0xFFDEE6E0)
 )
 
 @Composable
 fun ChargeFinderTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
         content = content
     )
