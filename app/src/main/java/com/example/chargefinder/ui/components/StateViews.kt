@@ -1,6 +1,11 @@
 package com.example.chargefinder.ui.components
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -34,6 +39,7 @@ fun StationsContent(
     onRetry: () -> Unit,
     content: @Composable (List<StationUi>) -> Unit
 ) {
+    val context = LocalContext.current
     when (state) {
         StationsUiState.Loading -> Centered {
             CircularProgressIndicator()
@@ -42,10 +48,25 @@ fun StationsContent(
         is StationsUiState.Error -> Centered {
             Text(state.message, textAlign = TextAlign.Center)
             Button(onClick = onRetry) { Text("Tekrar dene") }
+            // Permission problems can only be fixed in the system settings.
+            if (state.message.contains("izni")) {
+                Text("Konum izni için ayarlardan İzinler > Konum bölümünü açın.", textAlign = TextAlign.Center)
+                OutlinedButton(onClick = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null)
+                        )
+                    )
+                }) { Text("Uygulama ayarlarını aç") }
+            }
         }
         is StationsUiState.Success ->
             if (state.stations.isEmpty()) {
-                EmptyView("Yakında istasyon bulunamadı")
+                Centered {
+                    Text("10 km içinde istasyon bulunamadı", textAlign = TextAlign.Center)
+                    Button(onClick = onRetry) { Text("Yenile") }
+                }
             } else {
                 content(state.stations)
             }

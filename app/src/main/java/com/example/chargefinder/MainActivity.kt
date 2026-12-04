@@ -54,7 +54,10 @@ class MainActivity : ComponentActivity() {
                 val uiState by stationViewModel.uiState
                     .collectAsStateWithLifecycle()
 
-                var initialized by rememberSaveable {
+                val location by stationViewModel.userLocation
+                    .collectAsStateWithLifecycle()
+
+                var forceRefresh by rememberSaveable {
                     mutableStateOf(false)
                 }
 
@@ -63,14 +66,14 @@ class MainActivity : ComponentActivity() {
                         contract = ActivityResultContracts
                             .RequestMultiplePermissions()
                     ) {
-                        stationViewModel.loadNearbyStations()
+                        stationViewModel.loadNearbyStations(forceRefresh)
                     }
 
                 val requestLocation = {
 
                     if (hasLocationPermission()) {
 
-                        stationViewModel.loadNearbyStations()
+                        stationViewModel.loadNearbyStations(forceRefresh)
 
                     } else {
 
@@ -84,16 +87,20 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(Unit) {
-
-                    if (!initialized) {
-                        initialized = true
+                    if (!stationViewModel.started) {
                         requestLocation()
                     }
                 }
 
                 ChargeFinderApp(
                     uiState = uiState,
+                    userLocation = location?.let { it.latitude to it.longitude },
                     onRetry = {
+                        forceRefresh = false
+                        requestLocation()
+                    },
+                    onRefresh = {
+                        forceRefresh = true
                         requestLocation()
                     }
                 )

@@ -5,6 +5,8 @@ import android.app.Application
 import android.location.Location
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.chargefinder.data.local.CachedStations
+import com.example.chargefinder.data.local.StationCache
 import com.example.chargefinder.data.repository.ChargingStationRepository
 import com.example.chargefinder.location.LocationManager
 import com.example.chargefinder.ui.components.StationsUiState
@@ -43,7 +45,14 @@ class ChargingStationViewModel(
 
     private var loadingJob: Job? = null
 
-    fun loadNearbyStations() {
+    private val cache = StationCache(application)
+
+    /** True after the first load request; survives rotation with the ViewModel. */
+    var started = false
+
+    fun loadNearbyStations(forceRefresh: Boolean = false) {
+
+        started = true
 
         loadingJob?.cancel()
 
@@ -76,10 +85,43 @@ class ChargingStationViewModel(
 
                 _userLocation.value = location
 
-                val stations = repository.getNearbyStations(
-                    latitude = location.latitude,
-                    longitude = location.longitude,
-                    radiusMeters = 10000
+                val cached = cache.load()
+                val now = System.currentTimeMillis()
+
+                // Recent data for almost the same place: no new request.
+                if (!forceRefresh && cached != null &&
+                    now - cached.savedAt < 10 * 60 * 1000L &&
+                    metersFrom(location, cached) < 500
+                ) {
+                    _uiState.value = cachedState(location, cached, null)
+                    return@launch
+                }
+
+                val stations = try {
+                    repository.getNearbyStations(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        radiusMeters = 10000
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Server busy or offline: show saved data from nearby, up to a day old.
+                    if (cached != null &&
+                        now - cached.savedAt < 24 * 60 * 60 * 1000L &&
+                        metersFrom(location, cached) < 3000
+                    ) {
+                        _uiState.value = cachedState(
+                            location, cached,
+                            "Sunucuya ulaşılamadı, kayıtlı veriler gösteriliyor."
+                        )
+                        return@launch
+                    }
+                    throw e
+                }
+
+                cache.save(
+                    CachedStations(location.latitude, location.longitude, now, stations)
                 )
 
                 val uiStations = stations.map { station ->
@@ -132,5 +174,31 @@ class ChargingStationViewModel(
 
     fun retry() {
         loadNearbyStations()
+    }
+
+    private fun metersFrom(location: Location, cached: CachedStations): Float {
+        val result = FloatArray(1)
+        Location.distanceBetween(
+            location.latitude, location.longitude,
+            cached.latitude, cached.longitude, result
+        )
+        return result[0]
+    }
+
+    /** Distances are recalculated from the current position. */
+    private fun cachedState(
+        location: Location,
+        cached: CachedStations,
+        notice: String?
+    ): StationsUiState.Success {
+        val stations = cached.stations.map { station ->
+            val result = FloatArray(1)
+            Location.distanceBetween(
+                location.latitude, location.longitude,
+                station.latitude, station.longitude, result
+            )
+            station.copy(distanceKm = result[0] / 1000.0).toUi()
+        }.sortedBy { it.distanceKm }
+        return StationsUiState.Success(stations, notice)
     }
 }

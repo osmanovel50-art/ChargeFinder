@@ -18,10 +18,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.chargefinder.ui.components.connectorOptions
 
-private val connectorOptions =
-    listOf("Type 2", "CCS2", "CHAdeMO", "Type 1", "CCS1", "Schuko", "NACS")
 private val powerOptions = listOf(0, 22, 50, 100, 150)
+private val distanceOptions = listOf(0, 1, 3, 5, 10)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +59,17 @@ fun FilterScreen(
                     selected = filter.minPowerKw == power,
                     onClick = { onFilterChange(filter.copy(minPowerKw = power)) },
                     label = { Text(if (power == 0) "Tümü" else "$power+ kW") }
+                )
+            }
+        }
+
+        Text("En fazla mesafe", style = MaterialTheme.typography.titleMedium)
+        ChipRow {
+            distanceOptions.forEach { km ->
+                FilterChip(
+                    selected = filter.maxDistanceKm == km,
+                    onClick = { onFilterChange(filter.copy(maxDistanceKm = km)) },
+                    label = { Text(if (km == 0) "Tümü" else "$km km") }
                 )
             }
         }

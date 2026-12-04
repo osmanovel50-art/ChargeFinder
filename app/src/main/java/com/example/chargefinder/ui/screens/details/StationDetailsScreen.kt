@@ -28,6 +28,8 @@ import com.example.chargefinder.ui.components.StationUi
 import com.example.chargefinder.ui.components.UNKNOWN
 import com.example.chargefinder.ui.components.AvailabilityLabel
 import com.example.chargefinder.ui.components.BoltBadge
+import com.example.chargefinder.ui.components.LocalVehicleConnectors
+import com.example.chargefinder.ui.components.compatibilityText
 import com.example.chargefinder.ui.components.connectorsText
 import com.example.chargefinder.ui.components.distanceText
 import com.example.chargefinder.ui.components.powerText
@@ -54,6 +56,9 @@ fun StationDetailsScreen(
             fontWeight = FontWeight.Bold
         )
         AvailabilityLabel(station)
+        compatibilityText(station, LocalVehicleConnectors.current)?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium)
+        }
         InfoCard {
             Info("Adres", station.address)
             Info("Mesafe (kuş uçuşu)", station.distanceText)

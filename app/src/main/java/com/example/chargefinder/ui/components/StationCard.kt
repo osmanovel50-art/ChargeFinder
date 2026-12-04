@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +28,9 @@ import com.example.chargefinder.R
 fun StationCard(
     station: StationUi,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inCompare: Boolean = false,
+    onToggleCompare: (() -> Unit)? = null
 ) {
     Card(
         onClick = onClick,
@@ -70,6 +73,14 @@ fun StationCard(
                 Text("Mesafe: ${station.distanceText}", style = MaterialTheme.typography.labelLarge)
             }
             AvailabilityLabel(station)
+            compatibilityText(station, LocalVehicleConnectors.current)?.let {
+                Text(it, style = MaterialTheme.typography.labelLarge)
+            }
+            if (onToggleCompare != null) {
+                TextButton(onClick = onToggleCompare) {
+                    Text(if (inCompare) "Karşılaştırmadan çıkar" else "Karşılaştır")
+                }
+            }
         }
     }
 }

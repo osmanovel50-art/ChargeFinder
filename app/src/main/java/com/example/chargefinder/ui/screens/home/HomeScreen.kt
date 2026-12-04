@@ -7,7 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import com.example.chargefinder.ui.components.connectorOptions
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -16,18 +23,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.chargefinder.ui.components.StationCard
 import com.example.chargefinder.ui.components.StationUi
-import com.example.chargefinder.ui.components.sampleStations
-import com.example.chargefinder.ui.theme.ChargeFinderTheme
 
 @Composable
 fun HomeScreen(
     stations: List<StationUi>,
     onOpenMap: () -> Unit,
     onStationClick: (Long) -> Unit,
+    onRefresh: () -> Unit,
+    vehicle: Set<String>,
+    onVehicleChange: (Set<String>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -35,7 +42,8 @@ fun HomeScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { HeroCard(stationCount = stations.size, onOpenMap = onOpenMap) }
+        item { HeroCard(stations.size, onOpenMap, onRefresh) }
+        item { VehicleSelector(vehicle, onVehicleChange) }
         item { Text("İstasyonlar", style = MaterialTheme.typography.titleLarge) }
         if (stations.isEmpty()) {
             item { Text("Henüz istasyon yok") }
@@ -47,7 +55,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HeroCard(stationCount: Int, onOpenMap: () -> Unit) {
+private fun HeroCard(stationCount: Int, onOpenMap: () -> Unit, onRefresh: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -68,14 +76,29 @@ private fun HeroCard(stationCount: Int, onOpenMap: () -> Unit) {
             Button(onClick = onOpenMap, modifier = Modifier.fillMaxWidth()) {
                 Text("Haritada göster")
             }
+            OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                Text("Konumu ve istasyonları yenile")
+            }
         }
     }
 }
 
-@Preview(showBackground = true)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreenPreview() {
-    ChargeFinderTheme {
-        HomeScreen(sampleStations, onOpenMap = {}, onStationClick = {})
+private fun VehicleSelector(vehicle: Set<String>, onChange: (Set<String>) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Aracımın soket tipleri", style = MaterialTheme.typography.titleMedium)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            connectorOptions.forEach { type ->
+                FilterChip(
+                    selected = type in vehicle,
+                    onClick = { onChange(if (type in vehicle) vehicle - type else vehicle + type) },
+                    label = { Text(type) }
+                )
+            }
+        }
     }
 }

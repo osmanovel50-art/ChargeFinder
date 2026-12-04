@@ -10,7 +10,12 @@ import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +35,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.chargefinder.ui.components.StationCard
 import com.example.chargefinder.ui.components.StationUi
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -94,15 +98,41 @@ private fun createPin(context: Context, color: Int): Drawable {
     return BitmapDrawable(context.resources, bitmap)
 }
 
+/** Blue dot with a white border for the user's own position. */
+private fun createUserDot(context: Context): Drawable {
+    val size = (22 * context.resources.displayMetrics.density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val half = size / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(half, half, half, paint)
+    paint.color = android.graphics.Color.rgb(26, 115, 232)
+    canvas.drawCircle(half, half, half * 0.7f, paint)
+    return BitmapDrawable(context.resources, bitmap)
+}
+
 @Composable
-fun MapScreen(stations: List<StationUi>, onStationClick: (Long) -> Unit) {
+fun MapScreen(
+    stations: List<StationUi>,
+    userLocation: Pair<Double, Double>?,
+    onStationClick: (Long) -> Unit
+) {
     val context = LocalContext.current
     val mapView = remember { createMapView(context) }
     val pinColor = MaterialTheme.colorScheme.primary.toArgb()
     val pin = remember(pinColor) { createPin(context, pinColor) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
-    // Center only when the station list changes, not after every tap.
-    val centeredOn = remember { mutableListOf<Long>() }
+    val userDot = remember { createUserDot(context) }
+    val userPoint = userLocation?.let { GeoPoint(it.first, it.second) }
+
+    // Open on the user and follow only when the location itself changes.
+    LaunchedEffect(userLocation) {
+        userPoint?.let {
+            mapView.controller.setZoom(14.0)
+            mapView.controller.setCenter(it)
+        }
+    }
 
     DisposableEffect(mapView) {
         mapView.onResume()
@@ -130,13 +160,13 @@ fun MapScreen(stations: List<StationUi>, onStationClick: (Long) -> Unit) {
                     }
                     map.overlays.add(marker)
                 }
-                val ids = stations.map { it.id }
-                if (ids != centeredOn) {
-                    stations.firstOrNull()?.let {
-                        map.controller.setCenter(GeoPoint(it.latitude, it.longitude))
-                    }
-                    centeredOn.clear()
-                    centeredOn.addAll(ids)
+                userPoint?.let { point ->
+                    val me = Marker(map)
+                    me.position = point
+                    me.icon = userDot
+                    me.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    me.setOnMarkerClickListener { _, _ -> true }
+                    map.overlays.add(me)
                 }
                 map.invalidate()
             }
@@ -148,6 +178,18 @@ fun MapScreen(stations: List<StationUi>, onStationClick: (Long) -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(4.dp)
             )
+        }
+
+        if (userPoint != null) {
+            SmallFloatingActionButton(
+                onClick = {
+                    mapView.controller.setZoom(15.0)
+                    mapView.controller.animateTo(userPoint)
+                },
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 72.dp, start = 12.dp)
+            ) {
+                Icon(Icons.Filled.LocationOn, contentDescription = "Konumuma dön")
+            }
         }
 
         stations.firstOrNull { it.id == selectedId }?.let { station ->

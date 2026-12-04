@@ -54,10 +54,3 @@ val StationUi.availabilityText: String
         false -> "Müsait değil"
         null -> UNKNOWN
     }
-
-/** Temporary test data. Remove once the ViewModel passes real data. */
-val sampleStations = listOf(
-    StationUi(1L, "Test İstasyonu A", "Kızılay, Ankara", 39.9208, 32.8541, listOf("CCS2", "Type 2"), 120.0, distanceKm = 1.2),
-    StationUi(2L, "Test İstasyonu B", "Bahçelievler, Ankara", 39.9230, 32.8240, listOf("Type 2"), 22.0, distanceKm = 3.4),
-    StationUi(3L, "Test İstasyonu C", "Çankaya, Ankara", 39.8900, 32.8600)
-)
