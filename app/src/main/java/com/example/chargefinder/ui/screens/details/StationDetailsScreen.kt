@@ -12,6 +12,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,10 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.chargefinder.ui.components.StationUi
 import com.example.chargefinder.ui.components.UNKNOWN
-import com.example.chargefinder.ui.components.availabilityText
+import com.example.chargefinder.ui.components.AvailabilityLabel
+import com.example.chargefinder.ui.components.BoltBadge
 import com.example.chargefinder.ui.components.connectorsText
 import com.example.chargefinder.ui.components.distanceText
 import com.example.chargefinder.ui.components.powerText
@@ -43,15 +47,26 @@ fun StationDetailsScreen(
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
         }
-        Text(station.name, style = MaterialTheme.typography.headlineSmall)
-        Info("Adres", station.address)
-        Info("Soket tipleri", station.connectorsText)
-        Info("Güç", station.powerText)
-        Info("Mesafe (kuş uçuşu)", station.distanceText)
-        Info("Müsaitlik", station.availabilityText)
-        Info("Şarj noktası sayısı", station.numberOfPoints?.toString() ?: UNKNOWN)
-        Info("Operatör", station.operatorName ?: UNKNOWN)
-        Info("Ücret", station.usageCost ?: UNKNOWN)
+        BoltBadge()
+        Text(
+            station.name,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+        AvailabilityLabel(station)
+        InfoCard {
+            Info("Adres", station.address)
+            Info("Mesafe (kuş uçuşu)", station.distanceText)
+        }
+        InfoCard {
+            Info("Soket tipleri", station.connectorsText)
+            Info("Güç", station.powerText)
+            Info("Şarj noktası sayısı", station.numberOfPoints?.toString() ?: UNKNOWN)
+        }
+        InfoCard {
+            Info("Operatör", station.operatorName ?: UNKNOWN)
+            Info("Ücret", station.usageCost ?: UNKNOWN)
+        }
 
         Button(
             onClick = { openDirections(context, station) },
@@ -66,6 +81,21 @@ fun StationDetailsScreen(
             )
             Text(if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
         }
+    }
+}
+
+@Composable
+private fun InfoCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) { content() }
     }
 }
 

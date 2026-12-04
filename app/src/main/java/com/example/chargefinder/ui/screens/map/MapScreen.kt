@@ -1,6 +1,12 @@
 package com.example.chargefinder.ui.screens.map
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,10 +62,44 @@ private fun createMapView(context: Context): MapView {
     }
 }
 
+/** Draws a round pin with a lightning bolt in the theme color. */
+private fun createPin(context: Context, color: Int): Drawable {
+    val size = (40 * context.resources.displayMetrics.density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val s = size.toFloat()
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    paint.color = color
+    val tail = Path().apply {
+        moveTo(s * 0.24f, s * 0.58f)
+        lineTo(s * 0.5f, s)
+        lineTo(s * 0.76f, s * 0.58f)
+        close()
+    }
+    canvas.drawPath(tail, paint)
+    canvas.drawCircle(s * 0.5f, s * 0.38f, s * 0.36f, paint)
+
+    paint.color = android.graphics.Color.WHITE
+    val bolt = Path().apply {
+        moveTo(s * 0.54f, s * 0.14f)
+        lineTo(s * 0.34f, s * 0.43f)
+        lineTo(s * 0.49f, s * 0.43f)
+        lineTo(s * 0.45f, s * 0.63f)
+        lineTo(s * 0.66f, s * 0.33f)
+        lineTo(s * 0.51f, s * 0.33f)
+        close()
+    }
+    canvas.drawPath(bolt, paint)
+    return BitmapDrawable(context.resources, bitmap)
+}
+
 @Composable
 fun MapScreen(stations: List<StationUi>, onStationClick: (Long) -> Unit) {
     val context = LocalContext.current
     val mapView = remember { createMapView(context) }
+    val pinColor = MaterialTheme.colorScheme.primary.toArgb()
+    val pin = remember(pinColor) { createPin(context, pinColor) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Center only when the station list changes, not after every tap.
     val centeredOn = remember { mutableListOf<Long>() }
@@ -81,6 +122,7 @@ fun MapScreen(stations: List<StationUi>, onStationClick: (Long) -> Unit) {
                     val marker = Marker(map)
                     marker.position = GeoPoint(station.latitude, station.longitude)
                     marker.title = station.name
+                    marker.icon = pin
                     marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                     marker.setOnMarkerClickListener { _, _ ->
                         selectedId = station.id

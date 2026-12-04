@@ -9,6 +9,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,21 +35,39 @@ fun HomeScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Text("ChargeFinder", style = MaterialTheme.typography.headlineMedium)
-            Text("Yakınındaki şarj istasyonlarını bul")
-        }
-        item {
-            Button(onClick = onOpenMap, modifier = Modifier.fillMaxWidth()) {
-                Text("Haritada göster")
-            }
-        }
+        item { HeroCard(stationCount = stations.size, onOpenMap = onOpenMap) }
         item { Text("İstasyonlar", style = MaterialTheme.typography.titleLarge) }
         if (stations.isEmpty()) {
             item { Text("Henüz istasyon yok") }
         }
         items(stations, key = { it.id }) { station ->
             StationCard(station = station, onClick = { onStationClick(station.id) })
+        }
+    }
+}
+
+@Composable
+private fun HeroCard(stationCount: Int, onOpenMap: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                "ChargeFinder",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text("Yakınındaki şarj istasyonlarını bul")
+            Text("$stationCount istasyon listeleniyor", style = MaterialTheme.typography.labelLarge)
+            Button(onClick = onOpenMap, modifier = Modifier.fillMaxWidth()) {
+                Text("Haritada göster")
+            }
         }
     }
 }
