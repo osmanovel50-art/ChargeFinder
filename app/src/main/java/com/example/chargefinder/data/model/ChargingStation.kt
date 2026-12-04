@@ -1,7 +1,7 @@
 package com.example.chargefinder.data.model
 
 data class ChargingStation(
-    val id: Int,
+    val id: Long,
     val name: String,
     val address: String,
     val latitude: Double,
